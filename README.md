@@ -56,3 +56,14 @@ The release keystore is deliberately **not** in git (`android/app/release.jks`, 
 ## Package
 
 `com.nakudin.alarammaquran` (Android-only, matching the reference project).
+
+## Current release
+
+The GitHub Actions build is green. Repository: https://github.com/Cyberboyone/alaramma-quran
+
+Downloaded artifacts in this workspace:
+
+- `build/play-store/app-release.aab` - the file to upload to Google Play Console
+- `build/play-store/app-release.apk` - signed APK for direct installation / testing
+
+See `store/RELEASE_CHECKLIST.md` for the remaining Play Console steps.
