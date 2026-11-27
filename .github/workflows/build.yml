@@ -1,4 +1,4 @@
-name: Build APK
+name: Build and release (Play Store ready)
 
 on:
   push:
@@ -41,6 +41,9 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      - name: Build debug APK
+        run: flutter build apk --debug
+
       - name: Configure release signing
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
@@ -48,9 +51,9 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ -z "$KEYSTORE_BASE64" ]; then
-            echo "No keystore secret set - release build will fall back to debug signing"
-            exit 0
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ] || [ -z "$KEY_ALIAS" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Release secrets are missing. Set KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS and KEY_PASSWORD in repository secrets."
+            exit 1
           fi
           echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
           echo "storeFile=release.jks" > android/key.properties
@@ -64,21 +67,20 @@ jobs:
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          if [ ! -f android/app/release.jks ]; then
-            echo "Keystore missing, skipping verification"
-            exit 0
-          fi
-          ls -la android/app/release.jks
           keytool -list -keystore android/app/release.jks -storepass "$KEYSTORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS"
-
-      - name: Build debug APK
-        run: flutter build apk --debug
 
       - name: Build release AAB (Play Store)
         run: flutter build appbundle --release
 
       - name: Build release APK
         run: flutter build apk --release
+
+      - name: Verify Play Store signing
+        run: |
+          keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab | grep -q "Alaramma" || {
+            echo "::error::AAB is not signed with the configured release key."
+            exit 1
+          }
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@v4

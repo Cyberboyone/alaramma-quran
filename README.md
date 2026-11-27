@@ -36,7 +36,17 @@ flutter analyze
 flutter build apk --release
 ```
 
-The workflow produces debug APK, release APK and release AAB artifacts. A GitHub release can be published by running the workflow manually with a `release_tag` input. Release signing is optional via `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD` secrets; without them the release build uses debug signing.
+The workflow produces a debug APK plus **release-signed** APK and AAB artifacts. It fails fast if the four release-signing secrets are missing, so no debug-signed bundle can accidentally be uploaded to Play. A GitHub release can be published by running the workflow manually with a `release_tag` input.
+
+## Play Store readiness
+
+- Release signing: `android/app/build.gradle.kts` uses `android/key.properties` when present; CI writes it from the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS` and `KEY_PASSWORD`.
+- Ad consent: Google User Messaging Platform (`MainActivity.kt`, `ConsentGate.kt`, `BannerAdView.kt`) asks for consent in EEA/UK before any ad request; declined consent means no ads load.
+- Store listing copy: `store/PLAY_STORE_LISTING.md`
+- Privacy policy (for the Play Console URL): `docs/privacy-policy.html`, hosted with GitHub Pages at `https://cyberboyone.github.io/alaramma-quran/privacy-policy.html`
+- Feature graphic, 512 px icon and three phone screenshots: `store/images/`
+
+The release keystore is deliberately **not** in git (`android/app/release.jks`, `android/key.properties` are ignored). Keep a backup of the keystore and its passwords: Google Play requires the same key for all future updates.
 
 ## AdMob
 
