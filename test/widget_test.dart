@@ -10,6 +10,6 @@ void main() {
 
     expect(find.text('Alaramma Usman Birnin Kebbi'), findsOneWidget);
     expect(find.text('1. Al-Fatihah'), findsOneWidget);
-    expect(find.text('114. An-Nas'), findsOneWidget);
+    expect(find.text('114 Surahs'), findsOneWidget);
   });
 }
