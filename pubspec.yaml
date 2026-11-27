@@ -1,0 +1,41 @@
+name: alaramma_quran
+description: "Offline full Quran audio by Alaramma Usman Birnin Kebbi - 114 surahs."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.3.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # Audio playback (offline)
+  just_audio: ^0.9.40
+  just_audio_background: ^0.0.1-beta.17
+
+  # Local persistence for progress / favourites
+  shared_preferences: ^2.2.3
+
+  cupertino_icons: ^1.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/images/scholar.jpg"
+  adaptive_icon_background: "#0D1B2A"
+  adaptive_icon_foreground: "assets/images/scholar.jpg"
+
+flutter:
+  uses-material-design: true
+
+  assets:
+    - assets/audio/
+    - assets/data/
+    - assets/images/
