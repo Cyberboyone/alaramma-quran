@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:just_audio/just_audio.dart';
 import '../data/surahs.dart';
@@ -23,80 +22,51 @@ class _PlayerScreenState extends State<PlayerScreen> {
   final _progressKey = GlobalKey();
   AudioPlayer get _player => _audio.player;
 
-  late int _currentIndex;
-  StreamSubscription<PlayerState>? _completionSub;
+  /// The service owns the current surah, so the screen follows it when a
+  /// track finishes or a skip button is pressed on the lock screen.
+  Surah get _surah => _audio.currentSurah ?? widget.surah;
+
+  int get _currentIndex {
+    final index = surahs.indexWhere((s) => s.id == _surah.id);
+    return index < 0 ? 0 : index;
+  }
 
   @override
   void initState() {
     super.initState();
-    _currentIndex =
-        surahs.indexWhere((s) => s.id == widget.surah.id);
-    if (_currentIndex < 0) _currentIndex = 0;
-    _load();
-
-    _completionSub = _player.playerStateStream.listen((state) {
-      if (state.processingState == ProcessingState.completed) {
-        _playNext();
-      }
-    });
-  }
-
-  Future<void> _load() async {
-    try {
-      final surah = surahs[_currentIndex];
-      final saved = ProgressService.instance.lastPosition(surah.id);
-      await _audio.playSurah(surah, startAt: saved);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not load audio: $e')),
-        );
-      }
-    }
-  }
-
-  void _playSurah(Surah surah) {
-    _saveCurrentPosition();
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(builder: (_) => PlayerScreen(surah: surah)),
-    );
-  }
-
-  void _playNext() {
-    if (_currentIndex < surahs.length - 1) {
-      _playSurah(surahs[_currentIndex + 1]);
-    }
-  }
-
-  void _playPrevious() {
-    if (_currentIndex > 0) {
-      _playSurah(surahs[_currentIndex - 1]);
-    } else {
-      _player.seek(Duration.zero);
-    }
-  }
-
-  void _seekFromPosition(Offset globalPosition, double barWidth, int totalMs) {
-    final box = _progressKey.currentContext!.findRenderObject() as RenderBox;
-    final localX = box.globalToLocal(globalPosition).dx;
-    final ratio = (localX / barWidth).clamp(0.0, 1.0);
-    _player.seek(Duration(milliseconds: (totalMs * ratio).toInt()));
-  }
-
-  void _saveCurrentPosition() {
-    if (_player.position > Duration.zero) {
-      ProgressService.instance.savePosition(
-        surahs[_currentIndex].id,
-        _player.position,
-      );
-    }
+    _audio.tick.addListener(_rebuild);
+    _openRequestedSurah();
   }
 
   @override
   void dispose() {
-    _completionSub?.cancel();
-    _saveCurrentPosition();
+    _audio.tick.removeListener(_rebuild);
     super.dispose();
+  }
+
+  void _rebuild() {
+    if (mounted) setState(() {});
+  }
+
+  /// Opens a surah from the list, but never restarts one that is already
+  /// loaded (e.g. when returning from the mini player).
+  Future<void> _openRequestedSurah() async {
+    final requested = widget.surah;
+    final current = _audio.currentSurah;
+    if (_audio.hasLoadedSource && current?.id == requested.id) return;
+
+    await _audio.playSurah(
+      requested,
+      startAt: ProgressService.instance.lastPosition(requested.id),
+    );
+  }
+
+  void _seekFromPosition(Offset globalPosition, double barWidth, int totalMs) {
+    final box = _progressKey.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize || barWidth <= 0) return;
+    final localX = box.globalToLocal(globalPosition).dx;
+    final ratio = (localX / barWidth).clamp(0.0, 1.0);
+    _audio.seekTo(Duration(milliseconds: (totalMs * ratio).toInt()));
   }
 
   String _formatDuration(Duration d) {
@@ -111,7 +81,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final surah = surahs[_currentIndex];
+    final surah = _surah;
+    final index = _currentIndex;
     final isFavorite = _favorites.isFavorite(surah.id);
 
     return Scaffold(
@@ -157,7 +128,10 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             iconColor: isFavorite
                                 ? AppColors.accent
                                 : AppColors.textSecondary,
-                            onTap: () => _favorites.toggle(surah.id),
+                            onTap: () {
+                              _favorites.toggle(surah.id);
+                              setState(() {});
+                            },
                           ),
                         ],
                       ),
@@ -388,8 +362,8 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 iconColor: shuffleOn
                                     ? AppColors.accent
                                     : AppColors.textSecondary,
-                                onTap: () => _player
-                                    .setShuffleModeEnabled(!shuffleOn),
+                                onTap: () =>
+                                    _audio.setShuffleEnabled(!shuffleOn),
                               );
                             },
                           ),
@@ -397,7 +371,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             icon: Icons.skip_previous_rounded,
                             size: 64,
                             iconSize: 28,
-                            onTap: _playPrevious,
+                            onTap: _audio.playPrevious,
                           ),
                           StreamBuilder<PlayerState>(
                             stream: _player.playerStateStream,
@@ -410,9 +384,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                     : Icons.play_arrow_rounded,
                                 size: 84,
                                 iconSize: 40,
-                                onTap: () => playing
-                                    ? _player.pause()
-                                    : _player.play(),
+                                onTap: _audio.togglePlay,
                               );
                             },
                           ),
@@ -420,9 +392,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                             icon: Icons.skip_next_rounded,
                             size: 64,
                             iconSize: 28,
-                            onTap: _currentIndex < surahs.length - 1
-                                ? _playNext
-                                : null,
+                            onTap: _audio.playNext,
                           ),
                           StreamBuilder<LoopMode>(
                             stream: _player.loopModeStream,
@@ -450,17 +420,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                                 size: 48,
                                 iconSize: 22,
                                 iconColor: color,
-                                onTap: () {
-                                  const modes = [
-                                    LoopMode.off,
-                                    LoopMode.all,
-                                    LoopMode.one,
-                                  ];
-                                  final nextIndex =
-                                      (modes.indexOf(loopMode) + 1) %
-                                          modes.length;
-                                  _player.setLoopMode(modes[nextIndex]);
-                                },
+                                onTap: _audio.cycleLoopMode,
                               );
                             },
                           ),
@@ -470,7 +430,7 @@ class _PlayerScreenState extends State<PlayerScreen> {
                       const SizedBox(height: 14),
 
                       Text(
-                        '${_currentIndex + 1} / ${surahs.length}',
+                        '${index + 1} / ${surahs.length}',
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.textSecondary,

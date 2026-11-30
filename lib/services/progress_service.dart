@@ -30,6 +30,13 @@ class ProgressService {
     }
   }
 
+  /// Forgets a saved position, e.g. when a surah has been fully played.
+  void clearPosition(String surahId) {
+    if (_positions.remove(surahId) != null) {
+      _persist();
+    }
+  }
+
   void setLastPlayed(String surahId) {
     if (_lastPlayedId != surahId) {
       _lastPlayedId = surahId;
@@ -44,7 +51,7 @@ class ProgressService {
       if (raw != null) {
         final map = jsonDecode(raw) as Map<String, dynamic>;
         for (final entry in map.entries) {
-          _positions[entry.key] = entry.value as int;
+          _positions[entry.key] = (entry.value as num).toInt();
         }
       }
     } catch (_) {}
