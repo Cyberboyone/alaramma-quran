@@ -186,9 +186,9 @@ class PlayerService {
     if (!_sourceLoaded) return;
     saveCurrentPosition();
     try {
-      await player.skipNext();
+      await player.seekToNext();
     } catch (e) {
-      debugPrint('PlayerService: skipNext failed ($e)');
+      debugPrint('PlayerService: seekToNext failed ($e)');
     }
     _tick.value++;
   }
@@ -201,9 +201,9 @@ class PlayerService {
     }
     saveCurrentPosition();
     try {
-      await player.skipPrevious();
+      await player.seekToPrevious();
     } catch (e) {
-      debugPrint('PlayerService: skipPrevious failed ($e)');
+      debugPrint('PlayerService: seekToPrevious failed ($e)');
     }
     _tick.value++;
   }
