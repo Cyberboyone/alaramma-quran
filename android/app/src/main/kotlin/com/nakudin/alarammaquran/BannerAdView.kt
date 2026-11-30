@@ -12,32 +12,37 @@ import io.flutter.plugin.platform.PlatformView
 class BannerAdView(context: Context, messenger: BinaryMessenger, id: Int, params: Map<String, Any?>) : PlatformView {
 
     private val container = FrameLayout(context)
-    private var adView: AdView? = null
+    private val view = AdView(context)
+    private val consentListener: () -> Unit = { maybeLoadAd() }
 
     @Volatile
     private var disposed = false
 
+    @Volatile
+    private var adRequested = false
+
     init {
-        val view = AdView(context)
-        view.adUnitId = "ca-app-pub-9529770421530115/5913413364"
+        view.adUnitId = params["bannerAdUnitId"] as? String
+            ?: "ca-app-pub-9529770421530115/5913413364"
         view.setAdSize(AdSize.BANNER)
-        adView = view
         container.addView(view)
 
         // Play policy: do not request ads until the consent flow has finished.
-        ConsentGate.whenReady {
-            if (!disposed && ConsentGate.canRequestAds()) {
-                view.loadAd(AdRequest.Builder().build())
-            }
-        }
+        ConsentGate.whenReady(consentListener)
+    }
+
+    private fun maybeLoadAd() {
+        if (disposed || adRequested || !ConsentGate.canRequestAds()) return
+        adRequested = true
+        view.loadAd(AdRequest.Builder().build())
     }
 
     override fun getView(): View = container
 
     override fun dispose() {
         disposed = true
-        adView?.destroy()
-        adView = null
+        ConsentGate.removeReadyListener(consentListener)
+        view.destroy()
         container.removeAllViews()
     }
 }

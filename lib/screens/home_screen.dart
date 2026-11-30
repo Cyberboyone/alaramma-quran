@@ -30,12 +30,14 @@ class _HomeScreenState extends State<HomeScreen> {
     super.initState();
     DurationService.instance.durationsReady.addListener(_rebuild);
     _favorites.favoriteIds.addListener(_rebuild);
+    AdsService.instance.adsAllowed.addListener(_rebuild);
   }
 
   @override
   void dispose() {
     DurationService.instance.durationsReady.removeListener(_rebuild);
     _favorites.favoriteIds.removeListener(_rebuild);
+    AdsService.instance.adsAllowed.removeListener(_rebuild);
     _searchController.dispose();
     super.dispose();
   }
@@ -49,10 +51,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return surahs.where((surah) {
       if (_favoritesOnly && !_favorites.isFavorite(surah.id)) return false;
       if (q.isEmpty) return true;
+      final number = surah.number.toString();
       return surah.nameEn.toLowerCase().contains(q) ||
           surah.nameAr.contains(_query.trim()) ||
-          surah.number.toString() == q ||
-          surah.id.contains(q);
+          q == number ||
+          q == number.padLeft(2, '0') ||
+          q == surah.id;
     }).toList();
   }
 
@@ -107,7 +111,15 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 4),
+                  NeumorphicCircleButton(
+                    icon: Icons.privacy_tip_outlined,
+                    size: 38,
+                    iconSize: 19,
+                    iconColor: AppColors.textSecondary,
+                    onTap: AdsService.instance.showPrivacyOptions,
+                  ),
+                  const SizedBox(width: 4),
                   NeumorphicCircleButton(
                     icon: _favoritesOnly
                         ? Icons.bookmark
@@ -225,7 +237,10 @@ class _HomeScreenState extends State<HomeScreen> {
                                 );
                               },
                             ),
-                            if (showBanner && !kIsWeb && Platform.isAndroid)
+                            if (showBanner &&
+                                !kIsWeb &&
+                                Platform.isAndroid &&
+                                AdsService.instance.adsAllowed.value)
                               Padding(
                                 padding: const EdgeInsets.symmetric(
                                     horizontal: 16, vertical: 8),
@@ -233,7 +248,11 @@ class _HomeScreenState extends State<HomeScreen> {
                                   height: 60,
                                   child: AndroidView(
                                     viewType: AdsService.bannerViewType,
-                                    creationParams: {'index': index},
+                                    creationParams: {
+                                      'index': index,
+                                      'bannerAdUnitId':
+                                          AdsService.bannerAdUnitId,
+                                    },
                                     creationParamsCodec:
                                         const StandardMessageCodec(),
                                   ),

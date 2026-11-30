@@ -12,28 +12,45 @@ object ConsentGate {
     @Volatile
     private var adsAllowed = false
 
+    /** UMP may fail while offline; ads can be retried on a later resume. */
+    @Volatile
+    var consentUpdateSucceeded = false
+        private set
+
     private val listeners = mutableListOf<() -> Unit>()
 
     fun markReady(canRequestAds: Boolean) {
         adsAllowed = canRequestAds
-        var callbacks: List<() -> Unit> = emptyList()
+        val callbacks: List<() -> Unit>
         synchronized(this) {
             ready = true
             callbacks = listeners.toList()
-            listeners.clear()
         }
         callbacks.forEach { it() }
     }
 
-    fun canRequestAds(): Boolean = adsAllowed
+    fun markConsentUpdateSucceeded(succeeded: Boolean) {
+        consentUpdateSucceeded = succeeded
+    }
 
+    fun needsConsentRetry(): Boolean = !consentUpdateSucceeded
+
+    fun canRequestAds(): Boolean = ready && adsAllowed
+
+    /**
+     * Runs [action] now if consent is known, and again whenever the consent
+     * state changes so a banner can load after a later successful retry.
+     */
     fun whenReady(action: () -> Unit) {
-        if (ready) {
-            action()
-            return
-        }
+        if (ready) action()
         synchronized(this) {
-            if (ready) action() else listeners.add(action)
+            listeners.add(action)
+        }
+    }
+
+    fun removeReadyListener(action: () -> Unit) {
+        synchronized(this) {
+            listeners.remove(action)
         }
     }
 }

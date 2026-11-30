@@ -24,7 +24,10 @@ class DurationService {
       final raw = await rootBundle.loadString('assets/data/durations.json');
       final map = jsonDecode(raw) as Map<String, dynamic>;
       for (final entry in map.entries) {
-        _cache[entry.key] = Duration(milliseconds: entry.value as int);
+        final value = entry.value;
+        if (value is num && value > 0) {
+          _cache[entry.key] = Duration(milliseconds: value.toInt());
+        }
       }
       _applyCache();
       durationsReady.value = true;

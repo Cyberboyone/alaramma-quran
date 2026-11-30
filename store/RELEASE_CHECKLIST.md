@@ -19,7 +19,7 @@ Everything technical is prepared in this repo. These are the remaining manual st
 - Upload graphics from `store/images/`:
   - App icon: `play-icon-512.png` (512 x 512)
   - Feature graphic: `feature-graphic.png` (1024 x 500)
-  - Phone screenshots: `screenshot-1.png`, `screenshot-2.png`, `screenshot-3.png`
+  - Phone screenshots: capture real images from an installed build. The files in `store/images/` are design placeholders only; Play listing policy requires screenshots of the actual app.
 - Privacy policy URL: `https://cyberboyone.github.io/alaramma-quran/privacy-policy.html`
 
 ## 4. Declarations
@@ -33,7 +33,7 @@ Everything technical is prepared in this repo. These are the remaining manual st
 
 ## 5. Test and publish
 
-- Upload the AAB to **Internal testing** first, install it from Play and verify: playback, background audio, search, favourites, ads/consent, and resume.
+- Upload the AAB to **Internal testing** first, install it from Play and verify: playback, next/previous, seeking, completed surah auto-advance, background audio, search, favourites, ads/consent, and resume.
 - Check the pre-launch report for crashes.
 - Promote Internal → Closed/Open testing → Production when ready.
 
