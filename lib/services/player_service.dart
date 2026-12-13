@@ -26,6 +26,7 @@ class PlayerService {
   Surah? _currentSurah;
   bool _sourceLoaded = false;
   Duration _lastPosition = Duration.zero;
+  Duration? _watchedPosition;
 
   int? get currentIndex => _currentIndex;
 
@@ -243,7 +244,25 @@ class PlayerService {
   void _startAutoSave() {
     _saveTimer?.cancel();
     _saveTimer = Timer.periodic(const Duration(seconds: 5), (_) {
-      if (player.playing) saveCurrentPosition();
+      if (!player.playing) {
+        _watchedPosition = null;
+        return;
+      }
+      saveCurrentPosition();
+
+      // If the platform reports "playing" but the position has not moved
+      // between two ticks, the media service was probably demoted (or the
+      // process frozen) while the screen was off. Log it so the cause shows
+      // up in adb logcat instead of silently stalling at the track boundary.
+      final position = player.position;
+      final stalled = _watchedPosition == position &&
+          player.processingState == ProcessingState.ready;
+      _watchedPosition = position;
+      if (stalled) {
+        debugPrint('PlayerService: stalled at \${position.inSeconds}s '
+            '(index=\${player.currentIndex}); media service may have been '
+            'demoted while the screen was off');
+      }
     });
   }
 
