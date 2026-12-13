@@ -18,8 +18,18 @@ Future<void> main() async {
           'com.nakudin.alarammaquran.channel.audio',
       androidNotificationChannelName: 'Quran recitation',
       androidNotificationOngoing: true,
+      // Keep the media service in the foreground while playback is paused and
+      // between tracks. With the default (true) Android 12+ demotes the
+      // service on the transient non-playing state at a track boundary and
+      // then refuses to re-promote it from the background. While the screen
+      // is locked that means the next surah never starts.
+      androidStopForegroundOnPause: false,
     );
-  } catch (_) {}
+  } catch (e, stack) {
+    // Do not swallow this: without the audio service there is no background
+    // playback at all.
+    debugPrint('JustAudioBackground.init failed: $e\n$stack');
+  }
 
   await DurationService.instance.init();
   await ProgressService.instance.init();
