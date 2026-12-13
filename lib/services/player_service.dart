@@ -259,8 +259,8 @@ class PlayerService {
           player.processingState == ProcessingState.ready;
       _watchedPosition = position;
       if (stalled) {
-        debugPrint('PlayerService: stalled at \${position.inSeconds}s '
-            '(index=\${player.currentIndex}); media service may have been '
+        debugPrint('PlayerService: stalled at ${position.inSeconds}s '
+            '(index=${player.currentIndex}); media service may have been '
             'demoted while the screen was off');
       }
     });
